@@ -402,6 +402,12 @@ class ToolCase(unittest.TestCase):
             return json.load(handle)
 
 
+class ShortNames(unittest.TestCase):
+    def test_the_lower_case_flags(self):
+        for flags, name in ((0x00, "README.TXT"), (0x08, "readme.TXT"), (0x10, "README.txt"), (0x18, "readme.txt")):
+            self.assertEqual(ii._short_name(b"README  TXT" + bytes([0x20, flags]) + bytes(19)), name)
+
+
 class Refusals(ToolCase):
     def assertRefused(self, path, wording="refus"):
         result = self.run_tool(path)

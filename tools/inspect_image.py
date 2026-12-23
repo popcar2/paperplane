@@ -678,10 +678,15 @@ class FatReader:
 
 
 def _short_name(entry: bytes) -> str:
+    """An 8.3 name; byte 12 says which part is shown in lower case (Windows NT's flags, which mtools 4.0.50 writes)."""
     base = entry[0:8].decode("cp437", "replace").rstrip()
     ext = entry[8:11].decode("cp437", "replace").rstrip()
     if entry[0] == 0x05:
         base = "å" + base[1:]
+    if entry[12] & 0x08:
+        base = base.lower()
+    if entry[12] & 0x10:
+        ext = ext.lower()
     return f"{base}.{ext}" if ext else base
 
 

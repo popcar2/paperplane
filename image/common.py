@@ -2078,7 +2078,7 @@ def build_ext4(path: str, stage: str, config_file: str, mke2fs: str, *, sectors:
 
 
 def remove_label_long_name(path: str, label: str = FAT_LABEL) -> None:
-    """Drops the long-name entry that mformat puts before the volume label.
+    """Drops the long-name entry that mformat puts before the volume label (4.0.50 puts none: nothing to drop).
 
     U-Boot's directory walk would otherwise report the label as a file called
     BOOT. That is harmless at source level, and a label with no long name is the
@@ -2092,6 +2092,8 @@ def remove_label_long_name(path: str, label: str = FAT_LABEL) -> None:
         root = (reserved + fats * fat_sectors) * SECTOR
         fh.seek(root)
         first, second = fh.read(32), fh.read(32)
+        if first[11] == 0x08 and first[:11] == label.ljust(11).encode() and not any(second):
+            return
         if first[11] != 0x0F or second[11] != 0x08 or second[:11] != label.ljust(11).encode():
             raise BuildError("unexpected first entries in the new FAT root directory")
         fh.seek(root)

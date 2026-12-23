@@ -70,5 +70,35 @@ class FindMke2fs(unittest.TestCase):
             self.find()
 
 
+class LabelLongName(unittest.TestCase):
+    """BOOT's volume label is its root directory's first entry, whichever way the mtools at hand writes it."""
+
+    def root(self, entries):
+        """remove_label_long_name on a volume (1 reserved sector, 1 FAT of 1 sector) with these root entries: the root after."""
+        boot = bytearray(512)
+        boot[14:16], boot[16], boot[36:40] = b"\x01\x00", 1, b"\x01\x00\x00\x00"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "fat.img")
+            with open(path, "wb") as fh:
+                fh.write(bytes(boot) + bytes(512) + b"".join(entries).ljust(512, b"\0"))
+            common.remove_label_long_name(path)
+            with open(path, "rb") as fh:
+                return fh.read()[1024:]
+
+    def test_with_and_without_a_long_name(self):
+        label = b"BOOT       \x08" + bytes(range(1, 21))
+        long_name = b"\x41B\0O\0O\0T\0\0\0\x0f" + bytes(20)
+        self.assertEqual(len(long_name), 32)
+        want = label.ljust(512, b"\0")
+        self.assertEqual(self.root([long_name, label]), want)
+        self.assertEqual(self.root([label]), want)
+
+    def test_anything_else_is_refused(self):
+        label = b"BOOT       \x08" + bytes(20)
+        for entries in ([], [b"OTHER      \x08" + bytes(20)], [label, b"FILE    TXT\x20" + bytes(20)]):
+            with self.assertRaises(common.BuildError):
+                self.root(entries)
+
+
 if __name__ == "__main__":
     unittest.main()

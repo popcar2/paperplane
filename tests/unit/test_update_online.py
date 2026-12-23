@@ -145,6 +145,10 @@ class Online(tp.Card):
         super().setUp()
         os.makedirs(os.path.join(self.root, "usr/bin"))
         os.makedirs(os.path.join(self.root, "run"))
+        # The CA bundle's name only (the server here is plain HTTP): curl 8.23 refuses a --cacert that is not there.
+        os.makedirs(os.path.join(self.root, "etc/ssl/certs"))
+        with open(os.path.join(self.root, "etc/ssl/certs/ca-certificates.crt"), "w"):
+            pass
         os.symlink(CURL, os.path.join(self.root, "usr/bin/curl"))
         self.www = os.path.join(self.root, "www")
         os.makedirs(self.www)
